@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>채무조정 추천 시스템</title>
+<style>
+:root{
+  color-scheme:light;
+  --blue:#1a56db;--blue-d:#1e3a8a;--blue-l:#3f83f8;--blue-xl:#eff6ff;
+  --green:#057a55;--green-l:#0e9f6e;--green-xl:#ecfdf5;
+  --amber:#92400e;--amber-l:#d97706;--amber-xl:#fffbeb;
+  --red:#9b1c1c;--red-l:#e02424;--red-xl:#fef2f2;
+  --purple:#5521b5;--purple-l:#7e3af2;--purple-xl:#f5f3ff;
+  --sky:#0369a1;--sky-l:#0ea5e9;--sky-xl:#f0f9ff;
+  --bg:#f1f5f9;--card:#fff;--text:#0f172a;--text2:#374151;
+  --muted:#6b7280;--border:#e5e7eb;
+  --r:14px;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.05);
+  --sh2:0 8px 32px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic','Apple SD Gothic Neo','Segoe UI',sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;
+  background-image:radial-gradient(ellipse at 70% 0%,rgba(26,86,219,.07) 0%,transparent 60%),
+                   radial-gradient(ellipse at 0% 80%,rgba(5,122,85,.05) 0%,transparent 50%)}
+
+/* ══ HEADER ══ */
+.hdr{
+  background:linear-gradient(135deg,#1e3a8a 0%,#1a56db 50%,#3730a3 100%);
+  padding:28px 24px 24px;position:relative;overflow:hidden
+}
+.hdr::before{content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='1' fill='rgba(255,255,255,.06)'/%3E%3C/svg%3E");
+  background-size:40px 40px}
+.hdr-inner{position:relative;text-align:center;max-width:600px;margin:0 auto}
+.hdr-logo{font-size:2.2rem;margin-bottom:6px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.3))}
+.hdr-title{color:#fff;font-size:1.35rem;font-weight:800;letter-spacing:-.02em;margin-bottom:4px;
+  text-shadow:0 2px 8px rgba(0,0,0,.2)}
+.hdr-sub{color:rgba(255,255,255,.75);font-size:.78rem}
+.hdr-badge{
+  display:inline-flex;align-items:center;gap:5px;margin-top:10px;
+  background:rgba(255,255,255,.15);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.25);color:#fff;
+  padding:4px 14px;border-radius:20px;font-size:.72rem;font-weight:700
+}
+
+/* ══ WRAP ══ */
+.wrap{max-width:640px;margin:0 auto;padding:20px 14px 50px}
+
+/* ══ PROGRESS ══ */
+.prog{
+  background:var(--card);border-radius:var(--r);
+  padding:16px 20px;margin-bottom:18px;
+  box-shadow:var(--sh);
+  display:flex;align-items:center;justify-content:center;gap:0
+}
+.s-step{display:flex;flex-direction:column;align-items:center;gap:4px}
+.s-dot{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:800;transition:all .4s cubic-bezier(.4,0,.2,1);
+  border:2.5px solid var(--border);background:#f9fafb;color:var(--muted)
+}
+.s-dot.active{
+  background:linear-gradient(135deg,var(--blue),var(--blue-l));
+  border-color:var(--blue);color:#fff;
+  box-shadow:0 0 0 5px rgba(26,86,219,.15),0 4px 12px rgba(26,86,219,.3)
+}
+.s-dot.done{
+  background:linear-gradient(135deg,var(--green),var(--green-l));
+  border-color:var(--green);color:#fff;
+  box-shadow:0 2px 8px rgba(5,122,85,.3)
+}
+.s-lbl{font-size:.65rem;color:var(--muted);font-weight:700;transition:color .3s}
+.s-lbl.active{color:var(--blue)}
+.s-lbl.done{color:var(--green)}
+.s-line{height:2px;flex:1;max-width:48px;margin:0 3px;margin-bottom:20px;
+  background:var(--border);border-radius:2px;transition:background .4s;overflow:hidden;position:relative}
+.s-line::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,var(--green),var(--green-l));
+  width:0%;transition:width .4s .1s}
+.s-line.done::after{width:100%}
+
+/* ══ CARDS ══ */
+.card{
+  background:var(--card);border-radius:var(--r);
+  padding:22px 20px;box-shadow:var(--sh);margin-bottom:14px;
+  border:1px solid rgba(0,0,0,.04)
+}
+.card-hd{
+  display:flex;align-items:center;gap:8px;
+  font-size:.95rem;font-weight:800;color:var(--blue-d);
+  margin-bottom:18px;padding-bottom:13px;
+  border-bottom:2px solid #f1f5f9
+}
+.card-hd .step-num{
+  width:26px;height:26px;border-radius:8px;
+  background:linear-gradient(135deg,var(--blue),var(--blue-l));
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:.75rem;font-weight:800;flex-shrink:0
+}
+
+/* ══ FORM ELEMENTS ══ */
+.fg{margin-bottom:16px}
+.fg>label{display:block;font-size:.8rem;font-weight:700;color:var(--text2);margin-bottom:6px}
+.hint{font-size:.71rem;color:var(--muted);margin-top:5px;line-height:1.5}
+
+select,input[type="number"]{
+  width:100%;padding:10px 13px;
+  border:1.5px solid var(--border);border-radius:9px;
+  font-size:.86rem;color:var(--text);background:#fff;font-family:inherit;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+  -webkit-appearance:none;appearance:none
+}
+select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:36px
+}
+select:focus,input:focus{
+  outline:none;border-color:var(--blue-l);
+  box-shadow:0 0 0 3px rgba(63,131,248,.18);background:#fafcff
+}
+
+.irow{display:flex;gap:7px;align-items:center}
+.irow input{flex:1}
+.unit{font-size:.82rem;font-weight:700;color:var(--muted);white-space:nowrap;
+  background:#f8fafc;padding:10px 11px;border-radius:8px;border:1.5px solid var(--border)}
+
+/* ══ TOGGLE BUTTONS ══ */
+.tg-wrap{display:flex;gap:6px}
+.tg{
+  flex:1;padding:10px 8px;
+  border:1.5px solid var(--border);border-radius:9px;
+  background:#fff;font-size:.83rem;font-weight:700;
+  cursor:pointer;transition:all .2s;text-align:center;
+  font-family:inherit;color:var(--muted)
+}
+.tg:hover:not(.on){border-color:var(--blue-l);color:var(--blue);background:var(--blue-xl)}
+.tg.on{
+  background:linear-gradient(135deg,var(--blue),var(--blue-l));
+  border-color:var(--blue);color:#fff;
+  box-shadow:0 4px 12px rgba(26,86,219,.28)
+}
+
+/* ══ CHECKBOXES ══ */
+.cb-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cb{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 12px;border:1.5px solid var(--border);
+  border-radius:9px;cursor:pointer;transition:all .2s;user-select:none;
+  background:#fff
+}
+.cb:hover{border-color:var(--blue-l);background:var(--blue-xl)}
+.cb.on{background:var(--blue-xl);border-color:var(--blue)}
+.cb-box{
+  width:18px;height:18px;border-radius:5px;
+  border:2px solid var(--border);background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .2s;font-size:.68rem;color:#fff
+}
+.cb.on .cb-box{background:var(--blue);border-color:var(--blue)}
+.cb-lbl{font-size:.82rem;font-weight:600;color:var(--text2);line-height:1.3}
+
+/* ══ BUTTONS ══ */
+.btn-row{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;padding:13px 16px;border:none;border-radius:10px;
+  font-size:.88rem;font-weight:800;cursor:pointer;
+  transition:all .22s;font-family:inherit;letter-spacing:.01em}
+.btn-back{background:#f1f5f9;color:var(--muted);border:1.5px solid var(--border)}
+.btn-back:hover{background:#e2e8f0}
+.btn-next{
+  background:linear-gradient(135deg,var(--blue),var(--blue-l));
+  color:#fff;box-shadow:0 4px 14px rgba(26,86,219,.32)
+}
+.btn-next:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(26,86,219,.4)}
+.btn-calc{
+  background:linear-gradient(135deg,#047857,#0e9f6e);
+  color:#fff;box-shadow:0 4px 14px rgba(5,122,85,.32)
+}
+.btn-calc:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(5,122,85,.4)}
+
+/* ══ RESULTS ══ */
+
+/* DRS 패널 */
+.drs-panel{
+  background:linear-gradient(135deg,#1e3a8a 0%,#1a56db 55%,#3730a3 100%);
+  border-radius:var(--r);padding:28px 24px;margin-bottom:14px;
+  box-shadow:var(--sh2);position:relative;overflow:hidden
+}
+.drs-panel::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:180px;height:180px;border-radius:50%;
+  background:rgba(255,255,255,.06)
+}
+.drs-panel::after{
+  content:'';position:absolute;bottom:-60px;left:-30px;
+  width:220px;height:220px;border-radius:50%;
+  background:rgba(255,255,255,.04)
+}
+.drs-inner{position:relative;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.drs-gauge{flex-shrink:0}
+.drs-gauge svg{display:block}
+.drs-info{flex:1;min-width:160px}
+.drs-label{color:rgba(255,255,255,.8);font-size:.78rem;font-weight:700;margin-bottom:4px}
+.drs-num{color:#fff;font-size:3rem;font-weight:900;line-height:1;letter-spacing:-.04em}
+.drs-sub{color:rgba(255,255,255,.65);font-size:.72rem;margin-top:2px;margin-bottom:12px}
+.drs-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:6px 14px;border-radius:20px;
+  background:rgba(255,255,255,.18);backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.25);
+  color:#fff;font-size:.78rem;font-weight:800
+}
+
+/* 알림 배너 */
+.alert{border-radius:11px;padding:13px 15px;margin-bottom:11px;font-size:.81rem;line-height:1.55}
+.alert-hd{font-weight:800;margin-bottom:3px;display:flex;align-items:center;gap:5px;font-size:.83rem}
+.a-red{background:#fef2f2;border:1.5px solid #fca5a5;color:#7f1d1d}
+.a-amber{background:#fffbeb;border:1.5px solid #fde68a;color:#78350f}
+.a-green{background:#ecfdf5;border:1.5px solid #6ee7b7;color:#064e3b}
+.a-purple{background:#f5f3ff;border:1.5px solid #c4b5fd;color:#4c1d95}
+
+/* 특례 카드 */
+.sprov{
+  background:linear-gradient(135deg,#f5f3ff,#ede9fe);
+  border:1.5px solid #c4b5fd;border-radius:var(--r);
+  padding:16px 18px;margin-bottom:11px
+}
+.sprov-hd{font-size:.83rem;font-weight:800;color:#4c1d95;
+  margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sprov-item{display:flex;align-items:flex-start;gap:8px;margin-bottom:7px;font-size:.79rem}
+.sprov-item:last-child{margin-bottom:0}
+.sp-badge{
+  background:linear-gradient(135deg,var(--purple),var(--purple-l));
+  color:#fff;border-radius:6px;padding:2px 8px;
+  font-size:.68rem;font-weight:800;white-space:nowrap;flex-shrink:0;margin-top:1px
+}
+.sp-text{color:#3b0764;line-height:1.55}
+
+/* 상환여력 */
+.feas-card{
+  background:var(--card);border-radius:var(--r);
+  padding:18px 20px;margin-bottom:11px;box-shadow:var(--sh);
+  border:1px solid rgba(0,0,0,.04)
+}
+.feas-hd{font-size:.83rem;font-weight:800;color:var(--text2);
+  margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.feas-rows{}
+.feas-r{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:.82rem
+}
+.feas-r:last-child{border-bottom:none;padding-bottom:0}
+.fk{color:var(--muted);font-weight:600}
+.fv{font-weight:800}
+
+/* 최우선 추천 */
+.top-card{
+  background:linear-gradient(135deg,#ecfdf5,#d1fae5);
+  border:2px solid #6ee7b7;border-radius:var(--r);
+  padding:16px 18px;margin-bottom:14px
+}
+.top-lbl{font-size:.74rem;font-weight:800;color:#065f46;
+  margin-bottom:5px;display:flex;align-items:center;gap:5px}
+.top-name{font-size:1.1rem;font-weight:900;color:#047857;margin-bottom:4px}
+.top-desc{font-size:.79rem;color:#064e3b;line-height:1.55}
+
+/* 섹션 타이틀 */
+.sec-t{
+  font-size:.71rem;font-weight:800;color:var(--muted);
+  letter-spacing:.08em;text-transform:uppercase;
+  margin:20px 0 9px;padding-left:4px;
+  display:flex;align-items:center;gap:6px
+}
+.sec-t::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* 결과 아이템 */
+.ri{
+  background:var(--card);border-radius:var(--r);
+  padding:16px 17px 13px;margin-bottom:9px;
+  box-shadow:var(--sh);border:1px solid rgba(0,0,0,.04);
+  border-left:4px solid transparent;
+  transition:transform .15s,box-shadow .15s
+}
+.ri:hover{transform:translateX(3px);box-shadow:var(--sh2)}
+.ri-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.ri-left{}
+.ri-rank{
+  font-size:.68rem;font-weight:800;padding:3px 9px;border-radius:20px;
+  margin-bottom:4px;display:inline-flex;align-items:center;gap:3px
+}
+.ri-name{font-size:.93rem;font-weight:800;color:var(--text)}
+.ri-score{font-size:1.6rem;font-weight:900;line-height:1;text-align:right}
+.ri-score span{font-size:.75rem;font-weight:600}
+
+.bar-bg{height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;margin-bottom:9px}
+.bar-fg{height:100%;border-radius:3px;width:0;transition:width 1.3s cubic-bezier(.4,0,.2,1)}
+.bh{background:linear-gradient(90deg,#059669,#34d399)}
+.bm{background:linear-gradient(90deg,#d97706,#fbbf24)}
+.bl{background:linear-gradient(90deg,#dc2626,#f87171)}
+
+.pay-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.chip{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:3px 9px;border-radius:20px;font-size:.7rem;font-weight:700
+}
+.chip-blue{background:var(--blue-xl);color:var(--blue-d)}
+.chip-green{background:var(--green-xl);color:var(--green)}
+.chip-ok{background:var(--green-xl);color:var(--green)}
+.chip-warn{background:var(--amber-xl);color:var(--amber)}
+.chip-bad{background:var(--red-xl);color:var(--red)}
+.chip-gray{background:#f3f4f6;color:#4b5563}
+
+.ri-desc{font-size:.77rem;color:var(--muted);line-height:1.55;margin-bottom:7px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:.68rem;padding:2px 8px;border-radius:20px;font-weight:700}
+.tag-b{background:var(--blue-xl);color:var(--blue-d)}
+.tag-g{background:#f3f4f6;color:#4b5563}
+
+/* 기관 카드 */
+.agency-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:4px}
+.ag{
+  background:var(--card);border-radius:12px;padding:14px 15px;
+  box-shadow:var(--sh);border:1px solid rgba(0,0,0,.04);
+  display:flex;flex-direction:column;gap:5px
+}
+.ag-ico{font-size:1.5rem;margin-bottom:2px}
+.ag-name{font-size:.82rem;font-weight:800;color:var(--text)}
+.ag-phone{font-size:.8rem;font-weight:800}
+.ag-note{font-size:.71rem;color:var(--muted);line-height:1.4}
+
+.restart-btn{
+  width:100%;padding:14px;margin-top:14px;
+  background:linear-gradient(135deg,var(--blue-d),var(--blue));
+  color:#fff;border:none;border-radius:11px;
+  font-size:.9rem;font-weight:800;cursor:pointer;
+  font-family:inherit;box-shadow:0 4px 16px rgba(26,86,219,.3);
+  transition:all .22s
+}
+.restart-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(26,86,219,.4)}
+
+/* 심플 다크 배지 */
+.badge-dk{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 10px;border-radius:20px;
+  background:rgba(0,0,0,.07);color:var(--text2);
+  font-size:.68rem;font-weight:700
+}
+
+.hidden{display:none!important}
+
+footer{
+  text-align:center;padding:16px 14px;
+  font-size:.68rem;color:var(--muted);
+  border-top:1px solid var(--border);
+  line-height:1.7;margin-top:6px
+}
+
+@media(max-width:480px){
+  .cb-grid{grid-template-columns:1fr}
+  .agency-grid{grid-template-columns:1fr}
+  .drs-inner{flex-direction:column;align-items:center;text-align:center}
+  .drs-num{font-size:2.6rem}
+  .hdr-title{font-size:1.15rem}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-logo">🏦</div>
+    <div class="hdr-title">채무조정 추천 시스템</div>
+    <div class="hdr-sub">광주금융복지지원센터 · AI 상담엔진 · 신복위 특례 반영</div>
+    <div class="hdr-badge">⚡ 2026 최저생계비 기준 · 8개 제도 자동 분석</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- PROGRESS -->
+  <div class="prog" id="progBar">
+    <div class="s-step">
+      <div class="s-dot active" id="d1">1</div>
+      <div class="s-lbl active" id="l1">기본정보</div>
+    </div>
+    <div class="s-line" id="c1"></div>
+    <div class="s-step">
+      <div class="s-dot" id="d2">2</div>
+      <div class="s-lbl" id="l2">채무현황</div>
+    </div>
+    <div class="s-line" id="c2"></div>
+    <div class="s-step">
+      <div class="s-dot" id="d3">3</div>
+      <div class="s-lbl" id="l3">소득·재산</div>
+    </div>
+    <div class="s-line" id="c3"></div>
+    <div class="s-step">
+      <div class="s-dot" id="d4">4</div>
+      <div class="s-lbl" id="l4">개인상황</div>
+    </div>
+  </div>
+
+  <!-- ═══ STEP 1 ═══ -->
+  <div id="s1">
+    <div class="card">
+      <div class="card-hd"><span class="step-num">1</span>기본 정보</div>
+
+      <div class="fg">
+        <label>채무자 유형</label>
+        <select id="debtorType">
+          <option value="">선택하세요</option>
+          <option value="개인">개인</option>
+          <option value="개인사업자">개인사업자</option>
+          <option value="법인소상공인">법인소상공인</option>
+          <option value="취약채무자">취약채무자</option>
+          <option value="장기연체채무자">장기연체채무자</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label>현재 연체 여부</label>
+        <div class="tg-wrap">
+          <button class="tg" onclick="tog('delinquent',true,this)">🔴 연체 중</button>
+          <button class="tg" onclick="tog('delinquent',false,this)">🟢 연체 없음</button>
+        </div>
+      </div>
+
+      <div class="fg" id="dWrap">
+        <label>연체 일수</label>
+        <div class="irow">
+          <input type="number" id="delinqDays" placeholder="예: 95" min="0">
+          <span class="unit">일</span>
+        </div>
+        <p class="hint">연체 시작일부터 오늘까지의 일수</p>
+      </div>
+
+      <div class="fg" id="dyWrap">
+        <label>연체 시작 연도</label>
+        <select id="delinqYear"><option value="">선택하세요</option></select>
+        <p class="hint">새도약기금 7년 이상 연체 여부 판단 기준</p>
+      </div>
+
+      <div class="fg">
+        <label>채무 발생 연도</label>
+        <select id="debtYear"><option value="">선택하세요</option></select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-next" onclick="go(2)">다음 단계 →</button>
+    </div>
+  </div>
+
+  <!-- ═══ STEP 2 ═══ -->
+  <div id="s2" class="hidden">
+    <div class="card">
+      <div class="card-hd"><span class="step-num">2</span>채무 현황</div>
+
+      <div class="fg">
+        <label>총 채무금액 <span class="badge-dk">이자 포함</span></label>
+        <div class="irow">
+          <input type="number" id="totalDebt" placeholder="예: 3500" min="0">
+          <span class="unit">만원</span>
+        </div>
+        <p class="hint">모든 금융기관 · 사금융 합산 금액</p>
+      </div>
+
+      <div class="fg">
+        <label>원금 잔액 <span class="badge-dk">이자 제외</span></label>
+        <div class="irow">
+          <input type="number" id="principal" placeholder="예: 2800" min="0">
+          <span class="unit">만원</span>
+        </div>
+        <p class="hint">새도약기금·취약채무자 특별면책: 원금 5,000만원 이하 조건</p>
+      </div>
+
+      <div class="fg">
+        <label>담보채무 포함 여부</label>
+        <div class="tg-wrap">
+          <button class="tg" onclick="tog('secured',true,this)">있음</button>
+          <button class="tg" onclick="tog('secured',false,this)">없음</button>
+        </div>
+      </div>
+
+      <div class="fg" id="secWrap">
+        <label>담보채무 금액</label>
+        <div class="irow">
+          <input type="number" id="securedDebt" placeholder="예: 15000" min="0">
+          <span class="unit">만원</span>
+        </div>
+        <p class="hint">개인회생 한도: 담보채무 10억 이하</p>
+      </div>
+
+      <div class="fg">
+        <label>주요 채무 발생 원인</label>
+        <select id="debtCause">
+          <option value="">선택하세요</option>
+          <option value="생활비">생활비 부족</option>
+          <option value="사업실패">사업 실패</option>
+          <option value="실직">실직 · 소득 감소</option>
+          <option value="의료비">의료비 · 질병</option>
+          <option value="보증">보증 피해</option>
+          <option value="도박">도박 · 과소비</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-back" onclick="go(1)">← 이전</button>
+      <button class="btn btn-next" onclick="go(3)">다음 단계 →</button>
+    </div>
+  </div>
+
+  <!-- ═══ STEP 3 ═══ -->
+  <div id="s3" class="hidden">
+    <div class="card">
+      <div class="card-hd"><span class="step-num">3</span>소득 · 재산</div>
+
+      <div class="fg">
+        <label>직업 유형</label>
+        <select id="jobType">
+          <option value="">선택하세요</option>
+          <option value="직장인">직장인 (정규직 · 계약직)</option>
+          <option value="프리랜서">프리랜서 · 일용직</option>
+          <option value="자영업">자영업자</option>
+          <option value="무직">무직 · 구직 중</option>
+          <option value="연금">연금 · 수급자</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label>월 평균 소득 <span class="badge-dk">세후 실수령</span></label>
+        <div class="irow">
+          <input type="number" id="monthlyIncome" placeholder="예: 180" min="0">
+          <span class="unit">만원</span>
+        </div>
+        <p class="hint">정기 소득 없으면 0 입력 · 개인회생·워크아웃 핵심 조건</p>
+      </div>
+
+      <div class="fg">
+        <label>재산 보유 여부</label>
+        <div class="tg-wrap">
+          <button class="tg" onclick="tog('assets',true,this)">있음</button>
+          <button class="tg" onclick="tog('assets',false,this)">없음</button>
+        </div>
+        <p class="hint" style="margin-top:6px">부동산 · 차량 · 금융자산 포함</p>
+      </div>
+
+      <div class="fg" id="assetWrap">
+        <label>재산 총액 (추정)</label>
+        <div class="irow">
+          <input type="number" id="assetAmt" placeholder="예: 500" min="0">
+          <span class="unit">만원</span>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>부양가족 수 <span class="badge-dk">본인 제외</span></label>
+        <div class="irow">
+          <input type="number" id="dependents" placeholder="0" min="0" value="0">
+          <span class="unit">명</span>
+        </div>
+        <p class="hint">가구원수 = 본인 + 부양가족 → 최저생계비 기준 자동 산출</p>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-back" onclick="go(2)">← 이전</button>
+      <button class="btn btn-next" onclick="go(4)">다음 단계 →</button>
+    </div>
+  </div>
+
+  <!-- ═══ STEP 4 ═══ -->
+  <div id="s4" class="hidden">
+    <div class="card">
+      <div class="card-hd"><span class="step-num">4</span>개인 상황</div>
+
+      <div class="fg">
+        <label>나이</label>
+        <div class="irow">
+          <input type="number" id="age" placeholder="예: 68" min="1" max="110">
+          <span class="unit">세</span>
+        </div>
+        <p class="hint">
+          <strong style="color:#7e3af2">70세 이상</strong> → 신복위 특례 자동 적용 (원금 80% 감면)<br>
+          <strong style="color:#0e9f6e">65~69세</strong> → 고령자 가산점 적용
+        </p>
+      </div>
+
+      <div class="fg">
+        <label>해당 사항 전체 선택</label>
+        <div class="cb-grid">
+          <div class="cb" id="cb_biz"     onclick="cbT('biz',this)"><div class="cb-box">✓</div><span class="cb-lbl">사업자 등록 (현재)</span></div>
+          <div class="cb" id="cb_closed"  onclick="cbT('closed',this)"><div class="cb-box">✓</div><span class="cb-lbl">폐업 (사업 종료)</span></div>
+          <div class="cb" id="cb_basic"   onclick="cbT('basic',this)"><div class="cb-box">✓</div><span class="cb-lbl">기초생활수급자</span></div>
+          <div class="cb" id="cb_near"    onclick="cbT('near',this)"><div class="cb-box">✓</div><span class="cb-lbl">차상위계층</span></div>
+          <div class="cb" id="cb_dis"     onclick="cbT('disabled',this)"><div class="cb-box">✓</div><span class="cb-lbl">중증장애인</span></div>
+          <div class="cb" id="cb_ongoing" onclick="cbT('ongoing',this)"><div class="cb-box">✓</div><span class="cb-lbl">채무조정 이행 중</span></div>
+          <div class="cb" id="cb_illegal" onclick="cbT('illegal',this)"><div class="cb-box">✓</div><span class="cb-lbl">불법 사금융 피해</span></div>
+          <div class="cb" id="cb_10yr"    onclick="cbT('tenYear',this)"><div class="cb-box">✓</div><span class="cb-lbl">10년+ 장기소액연체</span></div>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>상담 최우선 목표</label>
+        <select id="goal">
+          <option value="">선택하세요</option>
+          <option value="원금감면">원금 감면 최대화</option>
+          <option value="이자감면">이자 · 금리 인하</option>
+          <option value="분할상환">장기 분할상환</option>
+          <option value="면책탕감">채무 면책 · 완전 탕감</option>
+          <option value="추심중단">추심 즉시 중단</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-back" onclick="go(3)">← 이전</button>
+      <button class="btn btn-calc" onclick="analyze()">📊 맞춤 분석 결과 보기</button>
+    </div>
+  </div>
+
+  <!-- ═══ RESULTS ═══ -->
+  <div id="results" class="hidden">
+
+    <!-- DRS 점수 패널 -->
+    <div class="drs-panel">
+      <div class="drs-inner">
+        <div class="drs-gauge">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="44" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/>
+            <circle id="gaugeArc" cx="55" cy="55" r="44" fill="none"
+              stroke="url(#gGrad)" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="276.46" stroke-dashoffset="276.46"
+              transform="rotate(-90 55 55)" style="transition:stroke-dashoffset 1.4s cubic-bezier(.4,0,.2,1)"/>
+            <defs>
+              <linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="100%" stop-color="#a78bfa"/>
+              </linearGradient>
+            </defs>
+            <text x="55" y="51" text-anchor="middle" fill="rgba(255,255,255,.9)"
+              font-size="22" font-weight="900" font-family="'Malgun Gothic',sans-serif" id="gaugeTxt">0</text>
+            <text x="55" y="65" text-anchor="middle" fill="rgba(255,255,255,.55)"
+              font-size="9" font-family="'Malgun Gothic',sans-serif">/ 100</text>
+          </svg>
+        </div>
+        <div class="drs-info">
+          <div class="drs-label">채무조정 종합 적격성 점수 (DRS)</div>
+          <div class="drs-num" id="drsNum">--</div>
+          <div class="drs-sub">Debt Resolution Score</div>
+          <div class="drs-badge" id="drsBadge">분석 중…</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="alertZone"></div>
+    <div id="sprovZone"></div>
+    <div id="feasZone"></div>
+
+    <!-- 최우선 추천 -->
+    <div class="top-card">
+      <div class="top-lbl">🏆 최우선 추천 제도</div>
+      <div class="top-name" id="topName">—</div>
+      <div class="top-desc" id="topDesc">—</div>
+    </div>
+
+    <div class="sec-t">📋 전체 적합도 순위</div>
+    <div id="resList"></div>
+
+    <div class="sec-t">🏢 연결 기관 안내</div>
+    <div class="agency-grid">
+      <div class="ag">
+        <div class="ag-ico">🏦</div>
+        <div class="ag-name">신용회복위원회</div>
+        <div class="ag-phone" style="color:#1a56db">☎ 1600-5500</div>
+        <div class="ag-note">신속채무조정 · 프리워크아웃 · 개인워크아웃 · 취약채무자 특별면책</div>
+      </div>
+      <div class="ag">
+        <div class="ag-ico">🌿</div>
+        <div class="ag-name">캠코 (한국자산관리공사)</div>
+        <div class="ag-phone" style="color:#057a55">☎ 1588-3570</div>
+        <div class="ag-note">새출발기금 · 새도약기금</div>
+      </div>
+      <div class="ag">
+        <div class="ag-ico">⚖️</div>
+        <div class="ag-name">광주회생법원</div>
+        <div class="ag-phone" style="color:#5521b5">☎ 062-239-1700</div>
+        <div class="ag-note">개인회생 · 개인파산 · 면책 신청</div>
+      </div>
+      <div class="ag">
+        <div class="ag-ico">💚</div>
+        <div class="ag-name">광주금융복지지원센터</div>
+        <div class="ag-phone" style="color:#d97706">☎ 062-613-6700~3</div>
+        <div class="ag-note">종합상담 · 기관 동행 · 복지 연계 · 출장 상담</div>
+      </div>
+    </div>
+
+    <button class="restart-btn" onclick="restart()">🔄 새로운 상담 시작</button>
+  </div>
+
+</div>
+
+<footer>
+  광주금융복지지원센터 ☎ 062-613-6700~3 · 월~금 09:00~18:00<br>
+  본 시스템은 참고용 상담 보조 도구입니다. 정확한 적격 여부는 전문 상담사 확인이 필요합니다.
+</footer>
+
+<script>
+// ─── STATE ────────────────────────────────────
+const S={delinquent:null,secured:null,assets:null};
+const CB={};
+
+// ─── 2026 최저생계비 ────────────────────────────
+const MIN_COURT  =[0,154,252,322,390,453,513,571]; // 법원 기준 (만원)
+const MIN_BENEFIT=[0, 82,134,171,208,240,271,300]; // 생계급여 기준 (만원)
+
+// ─── 제도 메타데이터 ───────────────────────────
+const PROG={
+  '신속채무조정':{icon:'⚡',color:'#1a56db',agency:'신용회복위원회',
+    desc:'30일 이하 단기 연체 대상. 최저이자율 연 3.25% 적용, 최장 84개월 분할. 신용불량 등록 전 조기 해결 가능.',
+    benefits:['이자율 연3.25%','최장 7년 분할','추심 즉시 중단'],period:84,discount:0},
+
+  '프리워크아웃':{icon:'🔧',color:'#7e3af2',agency:'신용회복위원회',
+    desc:'31~89일 연체자 대상. 연체이자 감면, 이자율 3.25% 적용. 기초수급자·중증장애인·70세이상 특례 시 원금 최대 30% 추가 감면.',
+    benefits:['연체이자 전액 감면','특례: 원금 30% 감면','신용불량 예방'],period:84,discount:0.1},
+
+  '개인워크아웃':{icon:'🏃',color:'#d97706',agency:'신용회복위원회',
+    desc:'90일 이상 연체 + 정기소득 보유. 이자 전액 감면, 상각채권 원금 20~70% 감면 (취약계층 최대 90%). 최장 10년 분할.',
+    benefits:['이자 전액 감면','원금 최대 90% 감면','최장 10년 분할'],period:120,discount:0.5},
+
+  '취약채무자 특별면책':{icon:'🛡️',color:'#057a55',agency:'신용회복위원회',
+    desc:'기초수급자·중증장애인·70세이상 고령자 대상. 원금 5,000만원 이하. 원금의 5%를 36개월 납부 후 잔여 채무 전액 면책.',
+    benefits:['기초·장애: 원금 90% 감면','70세이상: 원금 80% 감면','36개월 후 잔여 면책'],period:36,discount:0.9},
+
+  '새출발기금':{icon:'🌱',color:'#047857',agency:'캠코',
+    desc:'개인사업자·소상공인(폐업자 포함) 전용. 원금 최대 60~90% 감면, 금리 인하, 최장 20년 장기분할상환.',
+    benefits:['원금 최대 90% 감면','금리 인하','최장 20년 분할'],period:120,discount:0.7},
+
+  '개인회생':{icon:'⚖️',color:'#0369a1',agency:'광주회생법원',
+    desc:'정기소득 보유 + 과다채무. 법원을 통한 채무조정. 월 변제금 = 소득 − 최저생계비. 최장 5년 변제 후 잔여채무 면책.',
+    benefits:['잔여채무 면책','채권자 전체 구속','압류·강제집행 중단'],period:60,discount:0},
+
+  '개인파산':{icon:'🏛️',color:'#e02424',agency:'광주회생법원',
+    desc:'소득·재산이 없거나 변제불능 상태. 법원 면책 결정 후 채무 전액 소멸. 최저생계비 이하 소득자 최우선 검토.',
+    benefits:['채무 전액 소멸','재기 기회 제공','면책 후 신용회복'],period:0,discount:1},
+
+  '새도약기금':{icon:'🚀',color:'#6d28d9',agency:'캠코',
+    desc:'7년 이상 장기연체 + 원금 5,000만원 이하 + 상환능력 없음. 채권 소각 또는 대폭 감면, 추심 영구 중단.',
+    benefits:['채권 소각·대폭 감면','추심 영구 중단','재기 지원'],period:0,discount:0.95},
+};
+
+// ─── INIT ──────────────────────────────────────
+(function(){
+  const now=new Date().getFullYear();
+  ['delinqYear','debtYear'].forEach(id=>{
+    const el=document.getElementById(id);
+    for(let y=now;y>=1990;y--)
+      el.insertAdjacentHTML('beforeend',`<option value="${y}">${y}년</option>`);
+  });
+  ['dWrap','dyWrap','secWrap','assetWrap'].forEach(id=>
+    document.getElementById(id).style.display='none');
+})();
+
+// ─── UI HELPERS ────────────────────────────────
+function tog(key,val,btn){
+  S[key]=val;
+  btn.parentElement.querySelectorAll('.tg').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(key==='delinquent'){document.getElementById('dWrap').style.display=val?'':'none';document.getElementById('dyWrap').style.display=val?'':'none';}
+  if(key==='secured') document.getElementById('secWrap').style.display=val?'':'none';
+  if(key==='assets')  document.getElementById('assetWrap').style.display=val?'':'none';
+}
+function cbT(key,el){
+  CB[key]=!CB[key];
+  el.classList.toggle('on',!!CB[key]);
+}
+function go(step){
+  [1,2,3,4].forEach(i=>document.getElementById('s'+i).classList.add('hidden'));
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('progBar').classList.remove('hidden');
+  document.getElementById('s'+step).classList.remove('hidden');
+  for(let i=1;i<=4;i++){
+    const dot=document.getElementById('d'+i);
+    const lbl=document.getElementById('l'+i);
+    dot.className='s-dot'; lbl.className='s-lbl'; dot.textContent=i;
+    if(i<step){dot.classList.add('done');dot.textContent='✓';lbl.classList.add('done');
+      if(i<4)document.getElementById('c'+i).classList.add('done');}
+    else if(i===step){dot.classList.add('active');lbl.classList.add('active');}
+    if(i<4&&i>=step)document.getElementById('c'+i).classList.remove('done');
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ─── 최저생계비 ────────────────────────────────
+function hs(deps){return Math.min(7,Math.max(1,(parseInt(deps)||0)+1));}
+function mc(h){return MIN_COURT[h]||154;}
+function mb(h){return MIN_BENEFIT[h]||82;}
+
+// ─── 월상환액 예측 ─────────────────────────────
+function calcPay(prog,pri,inc,h,isBD,is70,is10){
+  const cap=Math.max(0,inc-mc(h));
+  switch(prog){
+    case '신속채무조정':
+      return{pay:Math.round(pri/84*10)/10,note:'원금÷84개월',dl:'이자율만 인하'};
+    case '프리워크아웃':{
+      const dr=(isBD||is70)?.3:0;
+      return{pay:Math.round(pri*(1-dr)/84*10)/10,note:`원금${dr?` ${Math.round(dr*100)}%감면`:''}÷84개월`,dl:dr?`특례 ${Math.round(dr*100)}% 감면`:'원금 보전'};
+    }
+    case '개인워크아웃':{
+      const dr=isBD?.9:is70?.8:.5;
+      return{pay:Math.round(pri*(1-dr)/120*10)/10,note:`원금 ${Math.round(dr*100)}%감면÷120개월`,dl:`원금 ${Math.round(dr*100)}% 감면`};
+    }
+    case '취약채무자 특별면책':{
+      const dr=isBD?.9:is70?.8:is10?.7:.7;
+      return{pay:Math.round(pri*.05/36*10)/10,note:`원금×5%÷36개월`,dl:`${Math.round(dr*100)}% 면책 대상`};
+    }
+    case '새출발기금':
+      return{pay:Math.round(pri*.3/120*10)/10,note:'원금 70%감면(평균)÷120개월',dl:'원금 최대 90% 감면'};
+    case '개인회생':
+      return{pay:Math.round(cap*10)/10,note:'소득−법원최저생계비',dl:'잔여 면책'};
+    case '개인파산':
+      return{pay:0,note:'채무 전액 소멸',dl:'100% 면책'};
+    case '새도약기금':
+      return{pay:0,note:'채권 소각',dl:'95% 이상 감면'};
+    default:return{pay:0,note:'',dl:''};
+  }
+}
+
+// ─── 상환 가능 여부 ────────────────────────────
+function feas(pay,inc,h){
+  if(pay===0) return{cls:'chip-ok',label:'납부 불필요',icon:'✅'};
+  const cap=inc-mc(h);
+  if(cap<=0)  return{cls:'chip-bad',label:'상환 불가',icon:'❌'};
+  if(cap>=pay) return{cls:'chip-ok',label:'상환 가능',icon:'✅'};
+  if(cap>=pay*.75) return{cls:'chip-warn',label:'상환 빠듯',icon:'⚠️'};
+  return{cls:'chip-bad',label:'상환 어려움',icon:'❌'};
+}
+
+// ─── SCORING ───────────────────────────────────
+function score(d){
+  const R={};
+  const dd  =d.delinquent?(parseInt(d.delinqDays)||0):0;
+  const dy  =parseInt(d.delinqYear)||2026;
+  const dYrs=d.delinquent?Math.max(0,2026-dy):0;
+  const pri =parseInt(d.principal)||0;
+  const inc =parseInt(d.monthlyIncome)||0;
+  const hA  =d.assets===true;
+  const dt  =d.debtorType||'';
+  const age =parseInt(d.age)||0;
+  const h   =hs(d.dependents);
+
+  const biz   =CB.biz||false,closed=CB.closed||false;
+  const basic =CB.basic||false,near=CB.near||false;
+  const dis   =CB.disabled||false,ongoing=CB.ongoing||false;
+  const tenYr =CB.tenYear||false;
+
+  const is70   =age>=70,is65=age>=65;
+  const isBizT =dt==='개인사업자'||dt==='법인소상공인';
+  const isBD   =basic||dis;
+  const isVuln =isBD||is70;
+  const isBL   =inc<=mb(h);        // 생계급여 기준 이하
+  const isCL   =inc>0&&inc<=mc(h); // 법원 최저생계비 이하
+  const cap    =Math.max(0,inc-mc(h));
+
+  // A 신속채무조정
+  {let s=0;
+   if(!d.delinquent)s=55;
+   else if(dd<=30)s=94;else if(dd<=60)s=30;else if(dd<=90)s=10;else s=4;
+   if(inc>0)s=Math.min(100,s+5);
+   R['신속채무조정']=s;}
+
+  // B 프리워크아웃
+  {let s=0;
+   if(dd>=31&&dd<=89)s=92;else if(dd<=30&&d.delinquent)s=20;
+   else if(dd>=90)s=7;else s=16;
+   if(inc>0)s=Math.min(100,s+5);
+   if(isVuln)s=Math.min(100,s+8);
+   R['프리워크아웃']=s;}
+
+  // C 개인워크아웃
+  {let s=0;
+   if(dd>=90)s+=52;else if(dd>=60)s+=20;
+   if(inc>=200)s+=35;else if(inc>=150)s+=30;else if(inc>=100)s+=22;
+   else if(inc>=50)s+=13;else if(inc>0)s+=8;
+   if(pri>=1000)s+=8;if(pri>=3000)s+=5;
+   if(isVuln)s=Math.min(100,s+10);
+   R['개인워크아웃']=Math.min(100,s);}
+
+  // D 취약채무자 특별면책
+  {let s=0;
+   if(basic)s+=45;if(near)s+=28;if(dis)s+=42;
+   if(is70)s+=38;else if(is65)s+=18;
+   if(ongoing)s+=15;if(dd>=90)s+=10;
+   if(pri<=5000&&pri>0)s+=8;if(dt==='취약채무자')s+=10;
+   if(isBD||is70)s=Math.max(s,90); // 강제 최우선
+   R['취약채무자 특별면책']=Math.min(100,s);}
+
+  // E 새출발기금
+  {let s=0;
+   if(biz||isBizT)s+=50;if(closed)s+=22;
+   if(d.delinquent)s+=18;else s+=8;
+   if(isBizT)s+=10;
+   R['새출발기금']=Math.min(100,s);}
+
+  // F 개인회생
+  {let s=0;
+   if(inc>=250)s+=38;else if(inc>=180)s+=33;else if(inc>=120)s+=25;
+   else if(inc>=80)s+=16;else if(inc>0)s+=8;
+   if(cap>0)s+=10;else s-=20;
+   if(pri>=5000)s+=28;else if(pri>=3000)s+=22;else if(pri>=1000)s+=13;
+   if(dd>=30)s+=13;if(!hA)s+=7;
+   if(isBL)s-=25;
+   R['개인회생']=Math.max(0,Math.min(100,s));}
+
+  // G 개인파산
+  {let s=0;
+   if(inc===0)s+=52;else if(inc<80)s+=28;else if(inc<150)s+=10;
+   if(!hA)s+=32;if(pri>=5000)s+=16;else if(pri>=2000)s+=10;
+   if(isBL)s=Math.max(s,88);   // 생계급여 이하 → 강제 최우선
+   else if(isCL)s=Math.max(s,72);
+   R['개인파산']=Math.min(100,s);}
+
+  // H 새도약기금
+  {let s=0;
+   if(dYrs>=7)s+=52;else if(dYrs>=5)s+=26;else if(dYrs>=3)s+=10;
+   if(pri>0&&pri<=5000)s+=30;else if(pri>5000)s-=20;
+   if(inc===0)s+=14;else if(inc<80)s+=9;else if(inc<150)s+=4;
+   if(!hA)s+=10;if(dt==='장기연체채무자')s+=10;if(tenYr)s+=8;
+   R['새도약기금']=Math.max(0,Math.min(100,s));}
+
+  return R;
+}
+
+// ─── ANALYZE & RENDER ──────────────────────────
+function analyze(){
+  const d={
+    debtorType:document.getElementById('debtorType').value,
+    delinquent:S.delinquent,
+    delinqDays:document.getElementById('delinqDays').value,
+    delinqYear:document.getElementById('delinqYear').value,
+    debtYear:document.getElementById('debtYear').value,
+    totalDebt:document.getElementById('totalDebt').value,
+    principal:document.getElementById('principal').value,
+    secured:S.secured,securedDebt:document.getElementById('securedDebt').value,
+    jobType:document.getElementById('jobType').value,
+    monthlyIncome:document.getElementById('monthlyIncome').value,
+    assets:S.assets,assetAmt:document.getElementById('assetAmt').value,
+    dependents:document.getElementById('dependents').value,
+    age:document.getElementById('age').value,
+    goal:document.getElementById('goal').value,
+  };
+
+  const scores=score(d);
+  const sorted=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const drs=Math.round(sorted[0][1]*.5+sorted[1][1]*.3+sorted[2][1]*.2);
+
+  const pri=parseInt(d.principal)||0;
+  const inc=parseInt(d.monthlyIncome)||0;
+  const age=parseInt(d.age)||0;
+  const h=hs(d.dependents);
+  const cap=Math.max(0,inc-mc(h));
+  const isBD=CB.basic||CB.disabled;
+  const is70=age>=70;
+  const is10=CB.tenYear||false;
+  const isVuln=isBD||is70;
+  const isBL=inc>0&&inc<=mb(h);
+  const isCL=inc>0&&inc<=mc(h)&&!isBL;
+
+  // 화면 전환
+  [1,2,3,4].forEach(i=>document.getElementById('s'+i).classList.add('hidden'));
+  document.getElementById('progBar').classList.add('hidden');
+  document.getElementById('results').classList.remove('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  // DRS 게이지 애니메이션
+  const circ=2*Math.PI*44; // 276.46
+  document.getElementById('drsNum').textContent=drs;
+  document.getElementById('gaugeTxt').textContent=drs;
+  setTimeout(()=>{
+    document.getElementById('gaugeArc').style.strokeDashoffset=circ*(1-drs/100);
+  },100);
+
+  const badge=drs>=82?'⭐ 적격성 우수':drs>=65?'✅ 적격성 양호':drs>=45?'⚠️ 추가 검토 필요':'🔍 정밀 상담 권장';
+  document.getElementById('drsBadge').textContent=badge;
+
+  // 알림 배너
+  const az=document.getElementById('alertZone');az.innerHTML='';
+  if(inc===0){
+    az.insertAdjacentHTML('beforeend',`<div class="alert a-red"><div class="alert-hd">⛔ 소득 없음 — 개인파산 최우선 검토</div>소득이 0원인 경우 개인워크아웃·개인회생 요건 미충족 가능성이 높습니다. 개인파산 면책 신청이 최우선 권장됩니다.</div>`);
+  } else if(isBL){
+    az.insertAdjacentHTML('beforeend',`<div class="alert a-red"><div class="alert-hd">⛔ 최저생계비 이하 소득 — 법원 파산 우선 검토</div>월 소득 <strong>${inc}만원</strong>이 생계급여 기준(${mb(h)}만원, ${h}인 가구)보다 낮습니다. 개인파산 면책 신청이 최우선입니다.</div>`);
+  } else if(isCL){
+    az.insertAdjacentHTML('beforeend',`<div class="alert a-amber"><div class="alert-hd">⚠️ 소득이 법원 최저생계비 이하 — 개인회생 변제 불가 가능성</div>월 소득 <strong>${inc}만원</strong>이 법원 최저생계비(${mc(h)}만원, ${h}인 가구) 이하입니다. 파산·취약채무자 특별면책을 우선 검토하세요.</div>`);
+  }
+
+  // 취약계층 특례 배너
+  const sz=document.getElementById('sprovZone');sz.innerHTML='';
+  if(isVuln||is10){
+    let items='';
+    if(isBD) items+=`<div class="sprov-item"><span class="sp-badge">신복위 특례</span><div class="sp-text"><strong>기초수급자 · 중증장애인</strong> — 개인워크아웃 원금 <strong>90%</strong> 감면 / 취약채무자 특별면책 원금 <strong>90%</strong> 감면 후 36개월 납부 → 잔여 전액 면책 / 프리워크아웃 원금 30% 특례 감면</div></div>`;
+    if(is70) items+=`<div class="sprov-item"><span class="sp-badge">신복위 특례</span><div class="sp-text"><strong>70세 이상 고령자</strong> — 개인워크아웃 원금 <strong>80%</strong> 감면 / 취약채무자 특별면책 원금 <strong>80%</strong> 감면 후 잔여 면책 (원금 5,000만원 이하 조건)</div></div>`;
+    if(is10) items+=`<div class="sprov-item"><span class="sp-badge">신복위 특례</span><div class="sp-text"><strong>10년 이상 장기소액연체자</strong> — 상각채권 원금 <strong>70%</strong> 감면 특례 적용 가능</div></div>`;
+    sz.innerHTML=`<div class="sprov"><div class="sprov-hd">🛡️ 적용 가능 신복위 특례</div>${items}</div>`;
+  }
+
+  // 상환여력 카드
+  const fz=document.getElementById('feasZone');
+  const capColor=cap>0?'#057a55':cap===0?'#d97706':'#e02424';
+  fz.innerHTML=`
+    <div class="feas-card">
+      <div class="feas-hd">💳 상환 여력 분석 <span class="badge-dk">2026년 ${h}인 가구 기준</span></div>
+      <div class="feas-rows">
+        <div class="feas-r"><span class="fk">월 소득</span><span class="fv">${inc}만원</span></div>
+        <div class="feas-r"><span class="fk">법원 최저생계비 (${h}인)</span><span class="fv">${mc(h)}만원</span></div>
+        <div class="feas-r"><span class="fk">생계급여 기준 (${h}인)</span><span class="fv">${mb(h)}만원${isBL&&inc>0?' <span style="color:#e02424;font-size:.7rem">▲이하</span>':''}</span></div>
+        <div class="feas-r"><span class="fk" style="font-weight:800;color:${capColor}">월 상환 여력</span><span class="fv" style="color:${capColor};font-size:1.05rem">${cap}만원</span></div>
+      </div>
+    </div>`;
+
+  // 최우선 추천
+  const[topN,topSc]=sorted[0];
+  const tp=PROG[topN];
+  document.getElementById('topName').textContent=`${tp.icon} ${topN} — 적합도 ${topSc}점`;
+  document.getElementById('topDesc').textContent=tp.desc;
+
+  // 전체 순위
+  const list=document.getElementById('resList');list.innerHTML='';
+  const rEmoji=['🥇','🥈','🥉','4위','5위','6위','7위','8위'];
+  const rBg=['#dcfce7','#e0f2fe','#ede9fe','#f9fafb','#f9fafb','#f9fafb','#f9fafb','#f9fafb'];
+  const rClr=['#166534','#075985','#5521b5','#4b5563','#4b5563','#4b5563','#4b5563','#4b5563'];
+
+  sorted.forEach(([name,sc],idx)=>{
+    const p=PROG[name];
+    const barCls=sc>=68?'bh':sc>=40?'bm':'bl';
+    const bdr=idx===0?'#0e9f6e':idx===1?'#0ea5e9':idx===2?'#7e3af2':p.color+'55';
+
+    const pi=calcPay(name,pri,inc,h,isBD,is70,is10);
+    const fe=feas(pi.pay,inc,h);
+
+    const el=document.createElement('div');
+    el.className='ri';el.style.borderLeftColor=bdr;
+    el.innerHTML=`
+      <div class="ri-hd">
+        <div class="ri-left">
+          <span class="ri-rank" style="background:${rBg[idx]};color:${rClr[idx]}">${rEmoji[idx]}</span>
+          <div class="ri-name">${p.icon} ${name}</div>
+        </div>
+        <div class="ri-score" style="color:${p.color}">${sc}<span>점</span></div>
+      </div>
+      <div class="bar-bg"><div class="bar-fg ${barCls}" id="b${idx}"></div></div>
+      <div class="pay-row">
+        <span class="chip chip-blue">💰 예상 월 납부: <strong>${pi.pay===0?'없음':pi.pay+'만원'}</strong></span>
+        <span class="chip chip-green">✂️ ${pi.dl}</span>
+        <span class="chip ${fe.cls}">${fe.icon} ${fe.label}</span>
+      </div>
+      <div class="ri-desc">${p.desc}</div>
+      <div class="tags">
+        ${p.benefits.map(b=>`<span class="tag tag-b">✓ ${b}</span>`).join('')}
+        <span class="tag tag-g">🏢 ${p.agency}</span>
+        ${pi.note?`<span class="tag tag-g">📐 ${pi.note}</span>`:''}
+      </div>`;
+    list.appendChild(el);
+    setTimeout(()=>{const b=document.getElementById('b'+idx);if(b)b.style.width=sc+'%';},120+idx*55);
+  });
+}
+
+// ─── RESTART ───────────────────────────────────
+function restart(){
+  ['debtorType','delinqYear','debtYear','debtCause','jobType','goal'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  ['totalDebt','principal','securedDebt','delinqDays','monthlyIncome','assetAmt','age'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('dependents').value='0';
+  document.querySelectorAll('.tg').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.cb').forEach(el=>el.classList.remove('on'));
+  Object.keys(S).forEach(k=>S[k]=null);
+  Object.keys(CB).forEach(k=>delete CB[k]);
+  ['dWrap','dyWrap','secWrap','assetWrap'].forEach(id=>document.getElementById(id).style.display='none');
+  go(1);
+}
+</script>
+</body>
+</html>
